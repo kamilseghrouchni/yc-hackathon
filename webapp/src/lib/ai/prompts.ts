@@ -111,7 +111,7 @@ After preprocessDataset completes, you MUST call \`routeOutput\`. Never end the 
 Populate all three modes:
 - summary: cell count from dataset n_cells, perturbation names, steps applied
 - download: suggest a path like "/tmp/<dataset_uid>.h5ad", format "h5ad", estimated size
-- api_endpoint: function name like "query_<perturbation>_cells", description, arguments (dataset_uid, is_negative_control, limit), example response JSON
+- api_endpoint: function name like "query_<perturbation>_cells", description, arguments (only real columns of the cells table; dataset_uid is applied automatically and rows are capped at 100), example response JSON
 - analyses: 3-4 follow-up options (DE analysis, pathway enrichment, UMAP visualization, cross-concentration comparison) with requirements_met=true and a prompt to trigger each
 
 ### Step 7: Summarize

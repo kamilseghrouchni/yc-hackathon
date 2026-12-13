@@ -46,7 +46,7 @@ interface OutputModeSelectorProps {
 }
 
 const TABS: { key: Mode; icon: string; label: string; sublabel: string }[] = [
-  { key: "download", icon: "↓", label: "Download", sublabel: "Get data + skill files" },
+  { key: "download", icon: "↓", label: "Download", sublabel: "Planned data and skill files" },
   { key: "endpoint", icon: "{}", label: "API Endpoint", sublabel: "Function spec & examples" },
   { key: "continue", icon: "→", label: "Continue Analysis", sublabel: "Run follow-up analyses" },
 ];

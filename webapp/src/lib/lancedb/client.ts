@@ -2,6 +2,9 @@ import * as lancedb from "@lancedb/lancedb";
 
 const QUERY_TIMEOUT_MS = Number(process.env.LANCEDB_QUERY_TIMEOUT_MS) || 60_000;
 
+/** Most rows returned from the cells table in one call (the endpoint uses it too). */
+export const MAX_CELL_ROWS = 100;
+
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`Query timed out after ${ms}ms: ${label}`)), ms);
@@ -151,7 +154,7 @@ export async function queryLanceDB(params: QueryParams) {
 
   try {
     const table = await getTable(tableName);
-    const effectiveLimit = tableName === "cells" ? Math.min(limit, 100) : limit;
+    const effectiveLimit = tableName === "cells" ? Math.min(limit, MAX_CELL_ROWS) : limit;
 
     let rows: Record<string, unknown>[];
 

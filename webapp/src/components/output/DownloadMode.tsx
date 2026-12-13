@@ -83,7 +83,7 @@ export function DownloadMode({ download, onSwitchMode }: DownloadModeProps) {
       </div>
 
       <p className="text-xs text-[var(--color-muted)] italic">
-        Dataset skill created for future sessions
+        Planned outputs: the web app does not write these files. Running the pipeline in Claude Code (.claude/skills) produces them.
       </p>
 
       <button

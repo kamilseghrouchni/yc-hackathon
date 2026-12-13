@@ -4,6 +4,8 @@ import { ORCHESTRATOR_SYSTEM_PROMPT } from "@/lib/ai/prompts";
 import { allTools } from "@/lib/ai/tools";
 
 const gatewayKey = process.env.ANTHROPIC_GATEWAY_API_KEY;
+// The hackathon build used "claude-sonnet-4-20250514"; set ANTHROPIC_MODEL to reproduce it.
+const MODEL_ID = process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5-5";
 const anthropic = createAnthropic(
   gatewayKey
     ? { headers: { "x-ai-gateway-api-key": `Bearer ${gatewayKey}` } }
@@ -12,7 +14,7 @@ const anthropic = createAnthropic(
 
 const orchestrator = new ToolLoopAgent({
   id: "perturbation-orchestrator",
-  model: anthropic("claude-sonnet-4-20250514"),
+  model: anthropic(MODEL_ID),
   instructions: ORCHESTRATOR_SYSTEM_PROMPT,
   tools: allTools,
   stopWhen: stepCountIs(40),

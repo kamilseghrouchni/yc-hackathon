@@ -7,6 +7,7 @@ import { ConvergencePanel } from "@/components/agent/ConvergencePanel";
 import { PaperCard } from "@/components/agent/PaperCard";
 import { GeneList } from "@/components/results/GeneList";
 import { DatasetTable } from "@/components/results/DatasetTable";
+import { ExpressionLookup } from "@/components/results/ExpressionLookup";
 import { OutputModeSelector } from "@/components/output/OutputModeSelector";
 
 interface WorkflowStepLineProps {
@@ -92,7 +93,11 @@ function RichDetail({ step }: { step: WorkflowStep }) {
       );
 
     case "analyzeGeneExpression":
-      return <GeneList data={result} />;
+      // GeneList renders differential expression results; the current tool
+      // returns dataset matches and a cell sample instead.
+      return Array.isArray(result?.top_genes)
+        ? <GeneList data={result} />
+        : <ExpressionLookup data={result} />;
 
     case "routeOutput":
       return <OutputModeSelector result={result} />;

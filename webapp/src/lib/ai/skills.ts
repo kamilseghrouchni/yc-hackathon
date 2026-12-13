@@ -10,25 +10,6 @@ export interface SkillEntry {
   path: string;
 }
 
-// Walk up from cwd to find the repo root (directory containing .claude/skills/)
-function findRepoRoot(): string {
-  let dir = process.cwd();
-  for (let i = 0; i < 10; i++) {
-    const candidate = path.join(dir, ".claude", "skills");
-    try {
-      // Synchronous check not available, but we set this once at module load
-      // Use a heuristic: check common locations
-      return dir;
-    } catch {
-      // continue
-    }
-    const parent = path.dirname(dir);
-    if (parent === dir) break;
-    dir = parent;
-  }
-  return process.cwd();
-}
-
 // Resolve repo root by walking up until .claude/skills/ exists
 let _repoRoot: string | null = null;
 async function getRepoRoot(): Promise<string> {
@@ -45,8 +26,8 @@ async function getRepoRoot(): Promise<string> {
       dir = parent;
     }
   }
-  // Fallback: try the known absolute path
-  _repoRoot = "/Users/kamilseghrouchni/Desktop/side-projects/yc-hackathon";
+  // Fallback: the app lives in webapp/, so the skills sit one level up
+  _repoRoot = path.resolve(process.cwd(), "..");
   return _repoRoot;
 }
 
@@ -60,7 +41,7 @@ const SKILL_REGISTRY: SkillEntry[] = [
   },
   {
     name: "paper-search-workflow",
-    description: "Searches for perturbation biology papers and datasets across Semantic Scholar, EuropePMC, and LanceDB. Use when a user asks to 'find papers', 'search for datasets', 'look up perturb-seq studies', or needs to retrieve publications about CRISPR screens, drug perturbations, or single-cell perturbation experiments.",
+    description: "Searches the curated LanceDB database (its only source) for perturbation biology papers and datasets. Use when a user asks to 'find papers', 'search for datasets', 'look up perturb-seq studies', or needs to retrieve publications about CRISPR screens, drug perturbations, or single-cell perturbation experiments.",
     tags: ["search", "papers", "literature"],
     path: ".claude/skills/paper-search-workflow/SKILL.md",
   },
@@ -93,12 +74,6 @@ const SKILL_REGISTRY: SkillEntry[] = [
     description: "End-to-end preprocessing pipeline for perturbation biology single-cell datasets (QC, normalize, HVG, PCA, UMAP, cluster, DE). Use when a user says 'preprocess this dataset', 'run the analysis pipeline', 'process this h5ad file', or after perturbation-type-router provides preprocessing parameters.",
     tags: ["preprocessing", "dataset", "pipeline"],
     path: ".claude/skills/dataset-preprocessing-workflow/SKILL.md",
-  },
-  {
-    name: "demo-pipeline-runner",
-    description: "End-to-end smoke test of the perturbation biology pipeline using real LanceDB data. Use when a user says 'run the demo', 'test the pipeline', 'smoke test', or wants to verify the full workflow (query → search → assess → results) works correctly.",
-    tags: ["demo", "pipeline", "runner"],
-    path: ".claude/skills/demo-pipeline-runner/SKILL.md",
   },
   // Orchestration
   {

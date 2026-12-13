@@ -87,38 +87,36 @@ export function EndpointMode({ endpoint, datasetName, datasetUid }: EndpointMode
         <p className="text-sm text-[#c9d1d9]">{endpoint.description}</p>
       </div>
 
-      {/* Arguments table */}
-      {endpoint.arguments.length > 0 && (
-        <div className="bg-[#0d1117]">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-[#30363d] text-[#8b949e] text-xs uppercase tracking-wider">
-                <th className="text-left px-4 py-2 font-semibold">Name</th>
-                <th className="text-left px-4 py-2 font-semibold">Type</th>
-                <th className="text-left px-4 py-2 font-semibold">Default</th>
-                <th className="text-left px-4 py-2 font-semibold">Description</th>
+      {/* Arguments table (limit is always listed) */}
+      <div className="bg-[#0d1117]">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-[#30363d] text-[#8b949e] text-xs uppercase tracking-wider">
+              <th className="text-left px-4 py-2 font-semibold">Name</th>
+              <th className="text-left px-4 py-2 font-semibold">Type</th>
+              <th className="text-left px-4 py-2 font-semibold">Default</th>
+              <th className="text-left px-4 py-2 font-semibold">Description</th>
+            </tr>
+          </thead>
+          <tbody>
+            {endpoint.arguments.filter((arg) => arg.name !== "limit").map((arg) => (
+              <tr key={arg.name} className="border-b border-[#21262d]">
+                <td className="px-4 py-2 font-mono text-[#58a6ff] text-xs">{arg.name}</td>
+                <td className="px-4 py-2 text-[#8b949e] text-xs">{arg.type}</td>
+                <td className="px-4 py-2 text-[#8b949e] text-xs font-mono">{arg.default || "—"}</td>
+                <td className="px-4 py-2 text-[#c9d1d9] text-xs">{arg.description}</td>
               </tr>
-            </thead>
-            <tbody>
-              {endpoint.arguments.map((arg) => (
-                <tr key={arg.name} className="border-b border-[#21262d]">
-                  <td className="px-4 py-2 font-mono text-[#58a6ff] text-xs">{arg.name}</td>
-                  <td className="px-4 py-2 text-[#8b949e] text-xs">{arg.type}</td>
-                  <td className="px-4 py-2 text-[#8b949e] text-xs font-mono">{arg.default || "—"}</td>
-                  <td className="px-4 py-2 text-[#c9d1d9] text-xs">{arg.description}</td>
-                </tr>
-              ))}
-              {/* limit is always supported */}
-              <tr className="border-b border-[#21262d]">
-                <td className="px-4 py-2 font-mono text-[#58a6ff] text-xs">limit</td>
-                <td className="px-4 py-2 text-[#8b949e] text-xs">number</td>
-                <td className="px-4 py-2 text-[#8b949e] text-xs font-mono">50</td>
-                <td className="px-4 py-2 text-[#c9d1d9] text-xs">Max rows to return (capped at 500)</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      )}
+            ))}
+            {/* limit is always supported */}
+            <tr className="border-b border-[#21262d]">
+              <td className="px-4 py-2 font-mono text-[#58a6ff] text-xs">limit</td>
+              <td className="px-4 py-2 text-[#8b949e] text-xs">number</td>
+              <td className="px-4 py-2 text-[#8b949e] text-xs font-mono">50</td>
+              <td className="px-4 py-2 text-[#c9d1d9] text-xs">Max rows to return (capped at 100)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       {/* Example URL */}
       <div className="bg-[#161b22] border-t border-[#30363d] px-4 py-3">
