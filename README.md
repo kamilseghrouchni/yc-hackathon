@@ -1,128 +1,99 @@
 # PerturbDB
 
-**YC Hackathon — Infrastructure Track Winner** &nbsp;·&nbsp; [Live demo →](https://kamilseghrouchni.github.io/yc-hackathon/)
+**Public perturbation biology data, ready for agents.** Ask a question in plain language; PerturbDB finds the papers, has three assessors vet them, pulls the matching single cell data and hands it back as a file, a callable endpoint, or a follow up analysis.
 
-![YC Hackathon Infrastructure Track Winner](./assets/README.jpg)
+> **Hackathon prototype.** Built in one day at the YC Bio x AI Hackathon (March 8, 2026) by Kamil Seghrouchni and Ryan Conrad. **Winner, Biological Data Infrastructure track.** [Live page and demo video](https://kamilseghrouchni.github.io/yc-hackathon/) · [Story and context](docs/HACKATHON.md)
 
-**The infrastructure layer for AI-driven biological discovery.**
+![YC Bio x AI Hackathon, Biological Data Infrastructure track winner](./assets/README.jpg)
 
----
+## Why
 
-## The Situation
+Thousands of single cell, CRISPR and drug perturbation datasets are public, but they were never built for AI agents. Papers point to their data loosely, experiments from different labs are never reconciled, preprocessing choices decide which signal survives, and finding the right dataset takes an expert. Long agent chains make it worse: a bad source at step one degrades every step after it.
 
-Public biological data is the richest untapped resource for drug discovery. Thousands of single-cell datasets, CRISPR screens, and perturbation studies are openly available — describing how cells respond to genetic knockouts and chemical compounds at unprecedented scale.
+PerturbDB is the missing layer: a curated atlas that links papers to their datasets and cells, plus an agent that sources, vets, preprocesses and delivers the data in one workflow.
 
----
+## Demo
 
-## The Problem
+[Watch the demo](https://kamilseghrouchni.github.io/yc-hackathon/) (about 90 seconds): *"What genes are upregulated and downregulated in cells treated with vorinostat? How does this change across cell types and concentrations?"*
 
-That data was never built for AI agents. Several problems compound on each other:
+| Skills load, searches run | Three assessors converge | Data delivered as an endpoint |
+|---|---|---|
+| ![Workflow terminal](docs/screenshots/02_workflow_terminal.jpg) | ![Convergence panel](docs/screenshots/04_convergence_panel.jpg) | ![API endpoint](docs/screenshots/06_output_endpoint.jpg) |
 
-- **Fragmented by design** — papers reference datasets loosely. Tracing a publication to its raw files, methods, and cell-level data requires expert knowledge most agents don't have
-- **Unimodal silos** — most datasets capture one layer (RNA, protein, or chromatin) in isolation. Cross-omic connections are rarely established
-- **Reconciliation debt** — overlapping experiments across labs aren't merged, because harmonizing demographics, cell lines, and endpoints takes months of manual work
-- **Preprocessing overhead** — getting from raw files to analysis-ready matrices requires expert choices (reference genome, normalization method, QC thresholds) that directly shape what signal survives
-- **Scale gap** — models trained on tens of patients can't generalize. Assembling thousands is a bottleneck
-- **Expert-gated discovery** — finding the right dataset requires knowing the right labs, databases, and search terms. Non-trivial even for domain experts
-- **Compounding agent errors** — AI scientists run long reasoning chains with many tool calls. Errors in data sourcing propagate and compound — the longer the chain, the worse the degradation
+Every feature, with what is real and what is simulated: [docs/FEATURES.md](docs/FEATURES.md).
 
----
+## How it works
 
-## Why Now
-
-AI models are getting dramatically more capable, and biology is one of the clearest near-term frontiers. But raw intelligence isn't enough. The models that will drive the next wave of biological discovery need to work with data that is structured, vetted, and packaged for reasoning. That infrastructure doesn't exist yet.
-
-Agents are uniquely suited to the reconciliation labor that blocked this before. Harmonizing a dataset that took months of manual work can now happen in under 10 minutes. Swarms can scale to thousands in parallel. The bottleneck isn't intelligence anymore — it's data infrastructure.
-
----
-
-## What We Built
-
-The infrastructure layer for making public biological data useful to agents.
-
-New database paradigms. Embedding-rich context. Data-first approaches to papers. Structured links between publications and the datasets they describe.
-
-Agents — and scientists — can now source, vet, preprocess, and consume biological data packages in a single workflow.
-
----
-
-## POC
-
-We built a curated atlas of single-cell perturbation biology data:
-
-- **15 publications** — assessed, linked to their datasets, sections indexed for search
-- **45 datasets** — spanning ~121 million cells across genetic (CRISPR/RNAi) and chemical (small molecule) perturbations
-- **126,000 genetic perturbation records** and **548 small molecules** indexed for lookup
-- Backed by LanceDB on S3 — vector and full-text searchable, queryable by dataset, gene target, or compound name
-
-**Example query**: *"What do we know about vorinostat in A549 cells?"*
-
-The system searches papers, runs a 3-agent quality assessment, finds the matching dataset, samples real cells, preprocesses them, and delivers the result as a download, a callable REST endpoint, or a follow-up analysis — all from a single natural language question.
-
----
-
-## Key Features
-
-### 1. Data Sourcing & Derisking
-
-Every paper is evaluated by 3 independent assessors in parallel:
-- **alpha** — statistical rigor, sample size, experimental design
-- **beta** — biological relevance, perturbation characterization, mechanistic depth
-- **gamma** — data quality, reproducibility, analytical methods
-
-Each assessor scores 6 dimensions (1–5). A convergence check flags inter-assessor disagreement. Red flags — no negative controls, retracted papers, implausibly perfect p-values — automatically reduce scores.
-
-You know what you're building on before you build on it.
-
----
-
-### 2. Callable Data Endpoints
-
-After preprocessing, the system registers a live REST endpoint for the dataset:
-
-```
-GET /api/datasets/query_vorinostat_cells?limit=50&is_negative_control=false
+```mermaid
+flowchart LR
+  Q["Question"] --> A["Query understanding"] --> B["Paper search"] --> C["Three assessors"] --> D["Convergence"]
+  D --> E["Router and preprocessing"] --> F["Output: file, endpoint, follow up, dataset skill"]
+  B <--> DB[("LanceDB atlas")]
+  E <--> DB
 ```
 
-Returns real cells with perturbation metadata. Built for agents and humans alike — the same endpoint a scientist would curl, a downstream model would call programmatically.
+* **Data sourcing and vetting.** Three assessors score each paper on six weighted dimensions (design, data quality, perturbation characterization, reproducibility, biological relevance, analytical methods). A convergence check flags disagreement; red flags such as retraction or missing controls sink the score.
+* **Skills on demand.** 21 agent skills (pipeline, resolvers, scanpy, scvi tools, PyDESeq2, RNA velocity and more). The agent loads only the ones a question needs.
+* **Callable data.** After a run the app registers `GET /api/datasets/<name>`, returning real cells for the dataset, for scientists and downstream agents alike.
+* **Analysis ready output.** QC, normalization, variable genes, PCA, UMAP, clustering and differential expression, delivered as `.h5ad`.
 
----
+Atlas at demo time: 15 vetted papers, 45 datasets, about 121 million cells, 126k genetic perturbations and 548 small molecules, in LanceDB on S3. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-### 3. Agent Skills Layer
+## Quickstart
 
-The agent comes with 21 composable skills loaded on demand — covering the full bio data stack:
+All three entry points read the atlas location from `LANCEDB_URI` (see [`.env.example`](.env.example)). The hackathon buckets may no longer be reachable; any LanceDB built with [`src/ych/schema.py`](src/ych/schema.py) works.
 
-| Category | Skills |
+**1. Claude Code (the full pipeline).** Open the repository in Claude Code and ask a perturbation biology question. [`CLAUDE.md`](CLAUDE.md) and [`.claude/skills/`](.claude/skills) do the rest: parallel assessor subagents, real preprocessing, a dataset skill for later sessions.
+
+**2. Python API.**
+```bash
+pip install -e ".[dev]"
+python scripts/db_connect.py          # connectivity check
+python examples/resolve_vorinostat.py # find a compound, its cells and datasets
+```
+```python
+import lancedb
+from ych.atlas_search import DB_URI, query_cells, cells_to_anndata
+
+db = lancedb.connect(DB_URI)
+cells = query_cells(db, where="is_control = true", fts_query="GENE_ID:42", limit=500)
+adatas = cells_to_anndata(db, cells)  # one AnnData per dataset
+```
+
+**3. Web app.**
+```bash
+cd webapp
+cp .env.example .env.local   # add your Anthropic key and atlas location
+npm ci && npm run dev        # http://localhost:3000
+```
+
+## Repository map
+
+| Path | Contents |
 |---|---|
-| Pipeline | query understanding, paper search, concurrent assessment, preprocessing, output routing |
-| Analysis | scanpy, scvi-tools, DESeq2, RNA velocity, UMAP, single-cell QC |
-| Data | AnnData, LanceDB queries, gene resolution, molecule lookup |
-| Orchestration | agent spawning, downstream skill generation |
+| [`.claude/skills/`](.claude/skills) | The 21 agent skills |
+| [`src/ych/`](src/ych) | LanceDB schema, ingestion helpers, query API |
+| [`scripts/`](scripts) | Index builder, connection helper, database inspector |
+| [`examples/`](examples) | Query scripts run during the hackathon |
+| [`webapp/`](webapp) | Next.js chat app (Vercel AI SDK, Claude) |
+| [`docs/`](docs) | Landing page, architecture, features, hackathon story, build plan, screenshots |
+| [`tests/`](tests) | Smoke tests (`pytest`) |
 
-Some are custom-built for this pipeline. Others extend the life sciences knowledge already embedded in Claude. Before any complex task, the agent discovers which skills are relevant and loads them — so it reasons with domain-specific depth, not general knowledge.
+## Real and simulated
 
----
-
-### 4. Full Preprocessing Pipeline
-
-QC filtering → normalization → log transform → highly variable gene selection → PCA → UMAP → clustering → differential expression
-
-Delivered as analysis-ready `.h5ad` matrices with clean cell and gene metadata. Agents don't just find data — they hand you something you can immediately model on.
-
----
+This is a one day prototype. In the web app the three assessors are one model playing three personas, and preprocessing and file export are described rather than run; the Claude Code path runs real parallel subagents and the real preprocessing script. Endpoints are kept in memory. The full list is in [docs/FEATURES.md](docs/FEATURES.md#known-limitations).
 
 ## Stack
 
 | Layer | Technology |
 |---|---|
-| Agent | Claude Sonnet 4 · Vercel AI SDK `ToolLoopAgent` |
-| Frontend | Next.js 16 · TypeScript · Tailwind CSS |
-| Database | LanceDB on S3 (121M cell rows, vector + full-text search) |
-| Analysis | scanpy · scvi-tools · PyDESeq2 · AnnData |
-| Output | `.h5ad` download · REST API endpoint · in-agent follow-up |
+| Agent | Claude (Sonnet 4 at the hackathon, configurable), Vercel AI SDK `ToolLoopAgent`, Claude Code with Agent Skills |
+| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
+| Data | LanceDB on S3 (vector, full text and scalar indexes), PyArrow, Polars, DuckDB |
+| Analysis | scanpy, AnnData, scvi tools, PyDESeq2, scVelo |
 
----
+## Credits
 
-## Demo
+Kamil Seghrouchni built the agent pipeline, the pipeline skills and the web app. Ryan Conrad built the atlas, the data layer and the gene and molecule resolvers. Imported skills keep their authors and licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-*Coming soon*
+No license has been chosen for this repository yet, so all rights are reserved by the authors.

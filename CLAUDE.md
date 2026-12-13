@@ -4,12 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a YC hackathon project. The repository is in early stages with a Python-oriented setup (see `.gitignore`).
+PerturbDB, built at the YC Bio x AI Hackathon (March 8, 2026): an agent that turns a perturbation biology question into vetted papers and analysis ready single cell data. See README.md and docs/ARCHITECTURE.md.
 
 ## Language & Environment
 
-- Python project (based on `.gitignore` configuration)
-- No package manager or dependency file configured yet
+- Python 3.13 package `ych` in `src/ych/` (LanceDB schema, ingestion helpers, query API); dependencies in `pyproject.toml`
+- Agent skills in `.claude/skills/`; helper scripts in `scripts/` (run them from the repository root)
+- Next.js web app in `webapp/`
+- Configuration comes from environment variables only (`.env.example`); never write credentials into files
+- Smoke tests: `pytest tests`
 
 ## Workflow Orchestration
 

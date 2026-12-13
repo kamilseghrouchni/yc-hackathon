@@ -1,5 +1,7 @@
 # Multi-Agent Perturbation Biology Pipeline — Master Plan
 
+> Working plan written during the hackathon on March 8, 2026, kept as a record. Some items describe intentions that changed on the day: see [FEATURES.md](FEATURES.md) for what was built.
+
 ## Project Vision
 
 A webapp where users type scientific queries (e.g., "What genes are upregulated in cells treated with vorinostat?") and a multi-agent system searches a curated paper+dataset database (LanceDB, built by colleague), independently assesses quality via multiple assessors, and returns processed results with transparent telemetry.
@@ -29,7 +31,7 @@ A webapp where users type scientific queries (e.g., "What genes are upregulated 
 | 10 | `output-routing-workflow` | Output | Done |
 | 11 | `lancedb-query` | Data source (wired to schema) | Done |
 
-### DB Schema & Resolver Skills (3) — Built by Rayan (`src/ych/`)
+### DB Schema & Resolver Skills (3) — Built by Ryan (`src/ych/`)
 
 | # | Component | Location | Purpose |
 |---|-----------|----------|---------|
@@ -138,7 +140,7 @@ downstream-agent-skills-generator → Dataset Skill for future sessions
 - [x] Quality rubric with 6 dimensions + analytical methods
 - [x] Active methods research in assessment workflow
 - [x] 8 K-Dense/standalone scientific skills imported
-- [x] DB schema + gene-resolver + molecule-resolver (Rayan)
+- [x] DB schema + gene-resolver + molecule-resolver (Ryan)
 - [x] Workflow skills updated with DB awareness (paper-search, query-understanding, perturbation-type-router, dataset-preprocessing)
 - [ ] Test skills load in fresh Claude Code session
 
@@ -161,7 +163,7 @@ downstream-agent-skills-generator → Dataset Skill for future sessions
 - [ ] End-to-end testing + prompt tuning
 
 ### Phase 4: Integration
-- [ ] Rayan populates LanceDB with real datasets (schema + ingestion pipeline ready)
+- [ ] Ryan populates LanceDB with real datasets (schema + ingestion pipeline ready)
 - [ ] Connect webapp to real LanceDB (replace mock)
 - [ ] Deploy to Vercel
 - [ ] Demo prep
