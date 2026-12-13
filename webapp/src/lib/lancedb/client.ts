@@ -20,13 +20,19 @@ type QueryParams = {
   limit?: number;
 };
 
-// Binary/vector columns to strip from results
+// Binary/vector and struct pointer columns to strip from results
 const BINARY_COLUMNS = new Set([
   "gene_indices",
   "counts",
   "measured_feature_indices",
   "feature_values",
   "vector",
+  // Zarr pointer structs in new schema (not human-readable)
+  "gene_expression",
+  "chromatin_accessibility",
+  "protein_abundance",
+  "image_features",
+  "image_tiles",
 ]);
 
 // Singleton connection + table cache
@@ -128,13 +134,13 @@ function cleanRow(row: Record<string, unknown>): Record<string, unknown> {
 export async function queryLanceDB(params: QueryParams) {
   const { table: tableName, operation, query, filters, limit = 10 } = params;
 
-  // gene_expression: require at least one filter, cap at 100
-  if (tableName === "gene_expression") {
+  // cells: only allow filter with at least one key — no FTS (no text index) and no full scans
+  if (tableName === "cells") {
     if (operation !== "filter" || !filters || Object.keys(filters).length === 0) {
       return {
         results: [],
         total: 0,
-        error: "gene_expression table requires at least one filter (e.g. perturbation_search_string, dataset_uid, assay). Full table scans are not allowed on 5.3M rows.",
+        error: "cells table only supports filtered queries (e.g. dataset_uid). FTS and full table scans are not available on 121M rows.",
       };
     }
   }
@@ -145,7 +151,7 @@ export async function queryLanceDB(params: QueryParams) {
 
   try {
     const table = await getTable(tableName);
-    const effectiveLimit = tableName === "gene_expression" ? Math.min(limit, 100) : limit;
+    const effectiveLimit = tableName === "cells" ? Math.min(limit, 100) : limit;
 
     let rows: Record<string, unknown>[];
 
@@ -167,10 +173,11 @@ export async function queryLanceDB(params: QueryParams) {
 
         // Determine which text columns to search based on table
         const textColumns: Record<string, string[]> = {
-          publications: ["title", "section_text"],
+          publications: ["title"],
+          publication_sections: ["section_text", "section_title"],
           datasets: ["dataset_description"],
-          genes: ["gene_name", "ensembl_id"],
-          image_features: [],
+          genetic_perturbations: ["intended_gene_name"],
+          small_molecules: ["name", "iupac_name"],
         };
 
         const cols = textColumns[tableName] || [];

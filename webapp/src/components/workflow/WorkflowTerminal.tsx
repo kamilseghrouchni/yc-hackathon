@@ -5,6 +5,7 @@ import type { UIMessage } from "ai";
 import { isToolUIPart } from "ai";
 import { buildWorkflowPhases } from "@/lib/workflow/phases";
 import { WorkflowPhaseSection } from "./WorkflowPhaseSection";
+import { SummaryPanel } from "./SummaryPanel";
 
 interface WorkflowTerminalProps {
   parts: UIMessage["parts"];
@@ -151,7 +152,8 @@ export function WorkflowTerminal({ parts, isStreaming }: WorkflowTerminalProps) 
   const suffixTexts = textEntries.filter((t) => t.partIndex > lastToolIndex && lastToolIndex !== -1);
 
   return (
-    <div className="neo-border neo-shadow rounded-sm overflow-hidden">
+    <div>
+      <div className="neo-border neo-shadow rounded-sm overflow-hidden">
       {/* Terminal header */}
       <div className="flex items-center gap-2 px-3 py-2 bg-[#0d1117] text-white">
         <div className="flex gap-1.5">
@@ -187,11 +189,6 @@ export function WorkflowTerminal({ parts, isStreaming }: WorkflowTerminalProps) 
           />
         ))}
 
-        {/* Suffix text */}
-        {suffixTexts.map((t, i) => (
-          <FormattedLogLine key={`suf-${i}`} text={t.text} />
-        ))}
-
         {/* Streaming indicator */}
         {isStreaming && (
           <div className="terminal-line text-[var(--color-primary)] py-0.5">
@@ -210,6 +207,13 @@ export function WorkflowTerminal({ parts, isStreaming }: WorkflowTerminalProps) 
           {formatElapsed(isStreaming ? elapsed : (durations.size > 0 ? Array.from(durations.values()).reduce((a, b) => a + b, 0) : 0))}
         </span>
       </div>
+      </div>
+
+      {/* Summary panel — rendered below the terminal */}
+      {!isStreaming && suffixTexts.length > 0 && (
+        <SummaryPanel texts={suffixTexts} />
+      )}
     </div>
   );
 }
+

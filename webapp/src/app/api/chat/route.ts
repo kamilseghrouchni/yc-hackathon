@@ -1,14 +1,21 @@
 import { ToolLoopAgent, createAgentUIStreamResponse, stepCountIs } from "ai";
-import { anthropic } from "@ai-sdk/anthropic";
+import { createAnthropic } from "@ai-sdk/anthropic";
 import { ORCHESTRATOR_SYSTEM_PROMPT } from "@/lib/ai/prompts";
 import { allTools } from "@/lib/ai/tools";
+
+const gatewayKey = process.env.ANTHROPIC_GATEWAY_API_KEY;
+const anthropic = createAnthropic(
+  gatewayKey
+    ? { headers: { "x-ai-gateway-api-key": `Bearer ${gatewayKey}` } }
+    : {}
+);
 
 const orchestrator = new ToolLoopAgent({
   id: "perturbation-orchestrator",
   model: anthropic("claude-sonnet-4-20250514"),
   instructions: ORCHESTRATOR_SYSTEM_PROMPT,
   tools: allTools,
-  stopWhen: stepCountIs(15),
+  stopWhen: stepCountIs(40),
 });
 
 export async function POST(req: Request) {

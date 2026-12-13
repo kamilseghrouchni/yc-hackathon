@@ -13,34 +13,34 @@ interface OutputModeSelectorProps {
     dataset_uid: string;
     summary: {
       cells: number;
-      genes: number;
+      genes?: number;
       perturbations: string[];
       steps: string[];
     };
-    download: {
-      data_path: string;
-      data_format: string;
-      data_size_mb: number;
-      skill_path: string;
+    download?: {
+      data_path?: string;
+      data_format?: string;
+      data_size_mb?: number;
+      skill_path?: string;
     };
-    api_endpoint: {
+    api_endpoint?: {
       function_name: string;
       description: string;
-      arguments: {
+      arguments?: {
         name: string;
         type: string;
         default?: string;
         description: string;
       }[];
-      example_response: string;
+      example_response?: string;
     };
-    analyses: {
+    analyses?: {
       id: string;
       title: string;
       description: string;
-      requirements_met: boolean;
+      requirements_met?: boolean;
       requirements_note?: string;
-      prompt: string;
+      prompt?: string;
     }[];
   };
 }
@@ -61,7 +61,7 @@ export function OutputModeSelector({ result }: OutputModeSelectorProps) {
         <div className="flex items-center gap-3 flex-wrap">
           <h3 className="font-bold text-base">{result.dataset_name}</h3>
           <span className="text-xs bg-[var(--color-secondary)] px-2 py-0.5 rounded-sm font-mono">
-            {result.summary.cells.toLocaleString()} cells × {result.summary.genes.toLocaleString()} genes
+            {result.summary.cells.toLocaleString()} cells{result.summary.genes ? ` × ${result.summary.genes.toLocaleString()} genes` : ""}
           </span>
         </div>
         {result.summary.perturbations.length > 0 && (
@@ -105,19 +105,20 @@ export function OutputModeSelector({ result }: OutputModeSelectorProps) {
 
       {/* Active mode content */}
       {mode === "download" && (
-        <DownloadMode
-          download={result.download}
-          datasetName={result.dataset_name}
-          onSwitchMode={() => setMode("continue")}
-        />
+        result.download
+          ? <DownloadMode download={result.download as Required<NonNullable<typeof result.download>>} datasetName={result.dataset_name} onSwitchMode={() => setMode("continue")} />
+          : <p className="text-sm text-[var(--color-muted)] italic">No download info available.</p>
       )}
       {mode === "endpoint" && (
-        <EndpointMode
-          endpoint={result.api_endpoint}
-          datasetName={result.dataset_name}
-        />
+        result.api_endpoint
+          ? <EndpointMode endpoint={{ ...result.api_endpoint, arguments: result.api_endpoint.arguments ?? [], example_response: result.api_endpoint.example_response ?? "" }} datasetName={result.dataset_name} datasetUid={result.dataset_uid} />
+          : <p className="text-sm text-[var(--color-muted)] italic">No endpoint info available.</p>
       )}
-      {mode === "continue" && <ContinueMode analyses={result.analyses} />}
+      {mode === "continue" && (
+        result.analyses
+          ? <ContinueMode analyses={result.analyses.map(a => ({ ...a, requirements_met: a.requirements_met ?? true, prompt: a.prompt ?? "" }))} />
+          : <p className="text-sm text-[var(--color-muted)] italic">No follow-up analyses available.</p>
+      )}
     </div>
   );
 }

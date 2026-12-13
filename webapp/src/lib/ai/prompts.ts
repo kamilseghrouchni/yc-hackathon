@@ -16,41 +16,36 @@ Available skill categories:
 
 ## Database Schema (Real S3-backed LanceDB)
 
-### publications (~thousands of rows)
-Columns: pmid, doi, title, journal, publication_date, section_title, section_text
-- Use FTS to search by keywords in title/section_text
-- Filter by pmid, doi, journal
+### publications (15 rows)
+Columns: uid, doi, pmid, title, journal, publication_date
+- Use FTS or filter on title
 
-### datasets (~hundreds of rows)
-Columns: pmid, doi, cell_count, feature_space, accession_database, accession_id, dataset_description, dataset_uid
-- Use FTS to search dataset_description
-- Filter by pmid, feature_space, dataset_uid
+### publication_sections (376 rows)
+Columns: publication_uid, section_title, section_text
+- Use FTS to search paper content by keywords
 
-### genes (~60k rows)
-Columns: gene_index, gene_name, ensembl_id, organism, ensembl_version
-- Use FTS to search by gene_name or ensembl_id
-- Filter by organism, gene_name
+### datasets (45 rows)
+Columns: uid, dataset_description, n_cells, cell_line, tissue, disease, organism, accession_database, accession_id
+- Use FTS to search dataset_description for perturbation names, cell lines, assay types
+- Returns dataset_uid needed for downstream steps
 
-### gene_expression (~5.3M rows) ⚠️ REQUIRES FILTER
-Columns: cell_uid, dataset_uid, assay, is_control, perturbation_search_string, chemical_perturbation_uid, genetic_perturbation_gene_index, genetic_perturbation_method, gene_indices (binary), counts (binary)
-- ALWAYS provide at least one filter (e.g. perturbation_search_string, dataset_uid, assay)
-- Results capped at 100 rows
-- Binary columns (gene_indices, counts) are automatically stripped
-- Use analyzeGeneExpression tool for perturbation queries
+### genetic_perturbations (126k rows)
+Columns: uid, intended_gene_name, perturbation_type, guide_sequence, library_name
+- Use FTS or filter by intended_gene_name to find CRISPR/RNAi targets
 
-### image_features (~thousands of rows)
-Columns: cell_uid, dataset_uid, feature_values (binary)
-- Filter by dataset_uid or cell_uid
-- Binary feature_values column is automatically stripped
+### small_molecules (548 rows)
+Columns: uid, name, iupac_name, smiles, pubchem_cid, chembl_id
+- Use FTS to look up drugs by name or synonym
 
-### image_feature_vectors (~20M rows) ⚠️ SKIP
-- Too large for general queries, specialized use only
+### cells (121M rows) ⚠️ dataset_uid FILTER REQUIRED
+- No FTS available. Only queryable via dataset_uid filter (fast).
+- Use analyzeGeneExpression tool — it handles dataset discovery + cell sampling automatically.
 
 ## Query Guidance
-- For perturbation queries: search publications first, then query gene_expression with perturbation_search_string filter
-- For gene queries: search genes table, then cross-reference with gene_expression using gene index
-- For dataset discovery: search datasets table by description or filter by feature_space
-- Always use the most specific filter available to reduce result size
+- For drug/perturbation queries: search small_molecules + datasets, then use analyzeGeneExpression
+- For gene queries: search genetic_perturbations by intended_gene_name
+- For paper content: search publication_sections (not publications)
+- Never query cells directly — always go through analyzeGeneExpression
 
 ## Query Pattern Recognition
 - Questions about "upregulated/downregulated genes" or "gene expression" → load DE analysis skills, use analyzeGeneExpression
@@ -100,19 +95,24 @@ Budget note: To stay within 15 tool call steps, assess the top 2 papers (8 tool 
 ### Step 5: Check Convergence
 Call \`convergenceCheck\` for each paper to compute inter-assessor agreement.
 
-### Step 6: Analyze (if requested)
-If the user asks about gene expression or DE analysis:
-- Call \`preprocessDataset\` on top-ranked dataset
-- Call \`analyzeGeneExpression\` for perturbation-matched cell data
-- IMPORTANT: Search for ONE gene at a time. For combinatorial queries (e.g. KLF1+MAP2K6), call analyzeGeneExpression separately for each gene, always including dataset_uid to scope the query.
-- Always include dataset_uid filter when you know it from earlier search results.
+### Step 6: Analyze (ALWAYS run this step — do not stop after convergence)
+Follow this order exactly:
+
+1. Call \`analyzeGeneExpression(perturbation)\` — finds matching datasets by description. Returns dataset list with dataset_uid values.
+2. Pick the best matching dataset_uid from the results.
+3. Call \`analyzeGeneExpression(perturbation, dataset_uid)\` — samples real cells from that dataset.
+4. Call \`preprocessDataset(dataset_uid, dataset_description)\` — runs QC, normalization, DE pipeline.
+5. Call \`routeOutput\` — presents results. See Step 6b.
+
+CRITICAL: After analyzeGeneExpression returns datasets, you MUST proceed to preprocessDataset. Do not stop at the gene expression step.
 
 ### Step 6b: Present Output Options
-After preprocessing, call \`routeOutput\` to present download, API endpoint, and continue analysis options.
-Populate all three modes with contextual data from the pipeline results:
-- download: paths to the processed data file and generated SKILL.md
-- api_endpoint: a function spec with arguments, types, and example response for programmatic access
-- analyses: a list of follow-up analyses the user can run (DE analysis, pathway enrichment, visualization, etc.) with their requirements status
+After preprocessDataset completes, you MUST call \`routeOutput\`. Never end the conversation without calling routeOutput.
+Populate all three modes:
+- summary: cell count from dataset n_cells, perturbation names, steps applied
+- download: suggest a path like "/tmp/<dataset_uid>.h5ad", format "h5ad", estimated size
+- api_endpoint: function name like "query_<perturbation>_cells", description, arguments (dataset_uid, is_negative_control, limit), example response JSON
+- analyses: 3-4 follow-up options (DE analysis, pathway enrichment, UMAP visualization, cross-concentration comparison) with requirements_met=true and a prompt to trigger each
 
 ### Step 7: Summarize
 Clear summary with: top papers ranked by consensus, confidence levels, caveats, specific answers.

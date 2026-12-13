@@ -33,7 +33,7 @@ function CopyButton({ text }: { text: string }) {
 }
 
 export function DownloadMode({ download, onSwitchMode }: DownloadModeProps) {
-  const fileName = download.data_path.split("/").pop() || download.data_path;
+  const fileName = (download.data_path ?? "").split("/").pop() || download.data_path || "dataset";
 
   return (
     <div className="space-y-4">

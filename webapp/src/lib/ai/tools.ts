@@ -4,6 +4,7 @@ import { queryLanceDB } from "@/lib/lancedb/client";
 import { computeWeightedScore } from "@/lib/scoring/metrics";
 import { computeConvergence } from "@/lib/scoring/convergence";
 import { discoverSkillsTool, loadSkillTool } from "./skills";
+import { registerEndpoint } from "@/lib/endpoint-registry";
 
 // Re-export skill tools
 export { discoverSkillsTool, loadSkillTool };
@@ -42,11 +43,11 @@ export const planAnalysisTool = tool({
 
 export const queryDatabaseTool = tool({
   description:
-    "Search the curated LanceDB database backed by real S3 data. Supports full-text search on publications and filtered queries on datasets, genes, gene_expression, and image_features tables.",
+    "Search the curated LanceDB database. Use for publications, datasets, genetic_perturbations, small_molecules, and publication_sections. Do NOT use for cell-level data — use analyzeGeneExpression instead.",
   inputSchema: z.object({
     table: z
-      .enum(["publications", "datasets", "genes", "gene_expression", "image_features"])
-      .describe("Which table to query"),
+      .enum(["publications", "publication_sections", "datasets", "genetic_perturbations", "small_molecules"])
+      .describe("Which table to query. Use 'genetic_perturbations' to look up gene targets. Use 'small_molecules' to look up drugs. Use 'datasets' to find available datasets and cell counts."),
     operation: z
       .enum(["fts", "filter"])
       .describe("fts = full-text search, filter = metadata filtering"),
@@ -236,65 +237,56 @@ export const preprocessDatasetTool = tool({
 
 export const analyzeGeneExpressionTool = tool({
   description:
-    "Query the gene_expression table for cells matching a perturbation. Returns real cell-level data from the S3-backed LanceDB. Requires at least one filter. Results capped at 100 rows. IMPORTANT: Search for ONE gene at a time (e.g. 'KLF1', not 'KLF1+MAP2K6'). For combinatorial perturbations, call this tool once per gene and cross-reference by dataset_uid. Always include dataset_uid when known.",
+    "Find datasets for a perturbation, then sample real cells from the best matching dataset. " +
+    "Step 1: searches datasets by description. Step 2: if dataset_uid is known, fetches a sample of real cells filtered by dataset_uid (fast path). " +
+    "Always returns dataset summaries + optional cell sample. Use to identify what to preprocess.",
   inputSchema: z.object({
-    perturbation: z.string().describe("Single perturbation to search for (e.g. 'vorinostat', 'TP53'). Do NOT combine multiple genes — search one at a time."),
-    filters: z
-      .record(z.string(), z.unknown())
-      .optional()
-      .describe("Additional filters: dataset_uid, assay, is_control, genetic_perturbation_method, etc. Always include dataset_uid when known."),
-    limit: z.number().optional().default(50).describe("Max cells to return (capped at 100)"),
+    perturbation: z.string().describe("Drug name or gene target (e.g. 'vorinostat', 'KRAS')."),
+    dataset_uid: z.string().optional().describe("If known, fetch a sample of real cells from this specific dataset (fast — filtered by dataset_uid)."),
   }),
-  execute: async ({ perturbation, filters, limit }) => {
+  execute: async ({ perturbation, dataset_uid }) => {
     const startTime = Date.now();
-    console.log(`[Tool:analyzeGeneExpression] perturbation="${perturbation}" started`);
+    console.log(`[Tool:analyzeGeneExpression] perturbation="${perturbation}" dataset_uid=${dataset_uid ?? "none"}`);
 
     try {
-      // Split combined perturbations (KLF1+MAP2K6, TP53_BRCA1) into first gene only
-      const singlePerturbation = perturbation.split(/[+|_,;]/).map(s => s.trim()).filter(Boolean)[0] || perturbation;
-      if (singlePerturbation !== perturbation) {
-        console.log(`[Tool:analyzeGeneExpression] Split "${perturbation}" → using "${singlePerturbation}"`);
-      }
-
-      const queryFilters: Record<string, unknown> = {
-        ...filters,
-        perturbation_search_string: singlePerturbation,
-      };
-
-      const result = await queryLanceDB({
-        table: "gene_expression",
-        operation: "filter",
-        filters: queryFilters,
-        limit: Math.min(limit, 100),
+      // Step 1: search datasets by description (45 rows, instant)
+      const datasetsResult = await queryLanceDB({
+        table: "datasets",
+        operation: "fts",
+        query: perturbation,
+        limit: 10,
       });
 
-      const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
-
-      if (result.error) {
-        console.error(`[Tool:analyzeGeneExpression] perturbation="${singlePerturbation}" → error in ${elapsed}s: ${result.error}`);
-        return {
-          success: false,
-          perturbation: singlePerturbation,
-          original_query: perturbation !== singlePerturbation ? perturbation : undefined,
-          filters: queryFilters,
-          error: result.error,
-          results: [],
-          total: 0,
-        };
+      // Step 2: if dataset_uid provided, sample real cells via fast dataset_uid filter
+      let cellSample = null;
+      if (dataset_uid) {
+        const cellsResult = await queryLanceDB({
+          table: "cells",
+          operation: "filter",
+          filters: { dataset_uid },
+          limit: 20,
+        });
+        if (!cellsResult.error) cellSample = cellsResult.results;
       }
 
-      console.log(`[Tool:analyzeGeneExpression] perturbation="${singlePerturbation}" → ${result.total} rows in ${elapsed}s`);
+      const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+      const datasets = datasetsResult.results;
+      console.log(`[Tool:analyzeGeneExpression] ${datasets.length} datasets, ${cellSample?.length ?? 0} cells in ${elapsed}s`);
+
       return {
         success: true,
-        perturbation: singlePerturbation,
-        original_query: perturbation !== singlePerturbation ? perturbation : undefined,
-        filters: queryFilters,
-        ...result,
+        perturbation,
+        datasets,
+        total_datasets: datasets.length,
+        cell_sample: cellSample,
+        note: datasets.length > 0
+          ? `Found ${datasets.length} dataset(s). Call again with dataset_uid to sample real cells, or call preprocessDataset to proceed.`
+          : `No datasets matched "${perturbation}". Try broader terms like "HDAC inhibitor" or "sci-Plex".`,
       };
     } catch (err) {
       const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
-      console.error(`[Tool:analyzeGeneExpression] perturbation="${perturbation}" → exception in ${elapsed}s: ${err}`);
-      return { success: false, error: `Gene expression query failed for "${perturbation}"`, details: String(err), results: [], total: 0 };
+      console.error(`[Tool:analyzeGeneExpression] exception in ${elapsed}s: ${err}`);
+      return { success: false, error: `Lookup failed for "${perturbation}"`, details: String(err), datasets: [], total_datasets: 0 };
     }
   },
 });
@@ -307,16 +299,16 @@ export const routeOutputTool = tool({
     dataset_uid: z.string().describe("Dataset unique identifier"),
     summary: z.object({
       cells: z.number().describe("Number of cells"),
-      genes: z.number().describe("Number of genes"),
+      genes: z.number().optional().describe("Number of genes"),
       perturbations: z.array(z.string()).describe("List of perturbation names"),
       steps: z.array(z.string()).describe("Preprocessing steps applied"),
     }),
     download: z.object({
-      data_path: z.string().describe("Path to processed data file"),
-      data_format: z.string().describe("File format (e.g. h5ad, csv)"),
-      data_size_mb: z.number().describe("File size in MB"),
-      skill_path: z.string().describe("Path to generated SKILL.md file"),
-    }),
+      data_path: z.string().optional().describe("Path to processed data file"),
+      data_format: z.string().optional().describe("File format (e.g. h5ad, csv)"),
+      data_size_mb: z.number().optional().describe("File size in MB"),
+      skill_path: z.string().optional().describe("Path to generated SKILL.md file"),
+    }).optional(),
     api_endpoint: z.object({
       function_name: z.string().describe("API function name"),
       description: z.string().describe("What the endpoint does"),
@@ -327,21 +319,31 @@ export const routeOutputTool = tool({
           default: z.string().optional(),
           description: z.string(),
         })
-      ),
-      example_response: z.string().describe("Example JSON response"),
-    }),
+      ).optional(),
+      example_response: z.string().optional().describe("Example JSON response"),
+    }).optional(),
     analyses: z.array(
       z.object({
         id: z.string(),
         title: z.string(),
         description: z.string(),
-        requirements_met: z.boolean(),
+        requirements_met: z.boolean().optional(),
         requirements_note: z.string().optional(),
-        prompt: z.string().describe("Chat prompt to trigger this analysis"),
+        prompt: z.string().optional().describe("Chat prompt to trigger this analysis"),
       })
-    ),
+    ).optional(),
   }),
   execute: async (input) => {
+    if (input.api_endpoint?.function_name) {
+      registerEndpoint({
+        function_name: input.api_endpoint.function_name,
+        dataset_uid: input.dataset_uid,
+        dataset_name: input.dataset_name,
+        description: input.api_endpoint.description,
+        arguments: input.api_endpoint.arguments ?? [],
+      });
+      console.log(`[routeOutputTool] Registered endpoint: /api/datasets/${input.api_endpoint.function_name}`);
+    }
     return {
       ...input,
       status: "ready" as const,
