@@ -96,4 +96,6 @@ This is a one day prototype. In the web app the three assessors are one model pl
 
 Kamil Seghrouchni built the agent pipeline, the pipeline skills and the web app. Ryan Conrad built the atlas, the data layer and the gene and molecule resolvers. Imported skills keep their authors and licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-No license has been chosen for this repository yet, so all rights are reserved by the authors.
+## License
+
+MIT, see [LICENSE](LICENSE). Imported skills keep their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

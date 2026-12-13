@@ -3,6 +3,8 @@ name = "ych"
 version = "0.1.0"
 description = "PerturbDB: a curated LanceDB atlas of single cell perturbation data, with a query API built for agents"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.13"
 dependencies = [
     "anndata",
