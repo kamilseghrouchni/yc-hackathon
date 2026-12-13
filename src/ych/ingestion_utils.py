@@ -17,10 +17,9 @@ from Bio import Entrez
 from ych.schema import (
     GeneExpressionRecord,
     GeneSchema,
-    ImageFeatureVectorRecord,
     ImageFeatureSchema,
+    ImageFeatureVectorRecord,
     MoleculeSchema,
-    PublicationSchema,
 )
 
 Entrez.email = "ryan@epiblast.ai"

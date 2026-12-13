@@ -2,9 +2,11 @@
 # Example from the hackathon: run from the repository root with LANCEDB_URI and AWS credentials set.
 """Query LanceDB for KRAS knockout in A549 cells."""
 
-import sys, json
+import json
+import sys
+
 sys.path.insert(0, "scripts")
-from db_connect import get_db, search_text
+from db_connect import get_db
 
 db = get_db()
 
@@ -128,6 +130,7 @@ except Exception as e:
 
 # ── 5. Check for local .h5ad files ─────────────────────────────────────
 import glob
+
 h5ad_files = glob.glob("data/**/*.h5ad", recursive=True)
 output["local_h5ad_files"] = h5ad_files
 

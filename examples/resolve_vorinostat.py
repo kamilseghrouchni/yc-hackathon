@@ -3,6 +3,7 @@
 """Resolve vorinostat/SAHA as a molecule identifier in LanceDB."""
 
 import sys
+
 sys.path.insert(0, "scripts")
 from db_connect import get_db, search_text
 

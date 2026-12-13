@@ -6,7 +6,6 @@ from pathlib import Path
 import anndata as ad
 import duckdb
 import lancedb
-import mudata as mu
 import numpy as np
 import pandas as pd
 import polars as pl

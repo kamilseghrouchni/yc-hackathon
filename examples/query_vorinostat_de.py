@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 # Example from the hackathon: run from the repository root with LANCEDB_URI and AWS credentials set.
 """Query vorinostat-treated cells: find up/downregulated genes across cell types and concentrations."""
-import sys; sys.path.insert(0, "scripts")
+import sys
+
 import numpy as np
 import pandas as pd
+
+sys.path.insert(0, "scripts")
 from db_connect import get_db
 
 db = get_db()
 
 VORI_UID = "1cc9893f-4998-4445-9da4-2d65823b2477"
 print(f"Vorinostat sample_uid: {VORI_UID}")
-print(f"  IUPAC: N'-hydroxy-N-phenyloctanediamide  (PubChem CID 5311)")
+print("  IUPAC: N'-hydroxy-N-phenyloctanediamide  (PubChem CID 5311)")
 
 # --- Step 1: Find vorinostat-treated cells ---
 print("\n" + "=" * 60)
@@ -109,7 +112,7 @@ top_up_idx = np.argsort(lfc)[-20:][::-1]
 top_down_idx = np.argsort(lfc)[:20]
 
 print(f"\n{'='*60}")
-print(f"TOP 20 UPREGULATED GENES (vorinostat vs control)")
+print("TOP 20 UPREGULATED GENES (vorinostat vs control)")
 print(f"{'='*60}")
 print(f"{'Gene':<15} {'Log2FC':>10} {'Treated':>12} {'Control':>12}")
 print("-" * 50)
@@ -118,7 +121,7 @@ for idx in top_up_idx:
     print(f"{name:<15} {lfc[idx]:>10.2f} {treated_mean[idx]:>12.3f} {control_mean[idx]:>12.3f}")
 
 print(f"\n{'='*60}")
-print(f"TOP 20 DOWNREGULATED GENES (vorinostat vs control)")
+print("TOP 20 DOWNREGULATED GENES (vorinostat vs control)")
 print(f"{'='*60}")
 print(f"{'Gene':<15} {'Log2FC':>10} {'Treated':>12} {'Control':>12}")
 print("-" * 50)
@@ -143,9 +146,9 @@ for conc, group in sorted(conc_groups, key=lambda x: x[0] if x[0] is not None el
     top5_up = np.argsort(g_lfc)[-5:][::-1]
     top5_down = np.argsort(g_lfc)[:5]
 
-    print(f"  Top 5 UP:   ", end="")
+    print("  Top 5 UP:   ", end="")
     print(", ".join(f"{gene_names.get(i, '?')}({g_lfc[i]:.1f})" for i in top5_up))
-    print(f"  Top 5 DOWN: ", end="")
+    print("  Top 5 DOWN: ", end="")
     print(", ".join(f"{gene_names.get(i, '?')}({g_lfc[i]:.1f})" for i in top5_down))
 
 # --- Step 5: Breakdown by dataset (cell type proxy) ---
@@ -171,9 +174,9 @@ for ds_uid in dataset_uids:
         top5_up = np.argsort(ds_lfc)[-5:][::-1]
         top5_down = np.argsort(ds_lfc)[:5]
 
-        print(f"  Top 5 UP:   ", end="")
+        print("  Top 5 UP:   ", end="")
         print(", ".join(f"{gene_names.get(i, '?')}({ds_lfc[i]:.1f})" for i in top5_up))
-        print(f"  Top 5 DOWN: ", end="")
+        print("  Top 5 DOWN: ", end="")
         print(", ".join(f"{gene_names.get(i, '?')}({ds_lfc[i]:.1f})" for i in top5_down))
     else:
         print("  (Too few cells for per-dataset DE)")
