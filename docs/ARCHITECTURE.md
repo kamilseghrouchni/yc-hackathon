@@ -73,8 +73,8 @@ sequenceDiagram
     T-->>M: result
     M-->>U: streamed tool part, drawn as a terminal line
   end
-  M->>T: routeOutput registers /api/datasets/<name>
-  U->>R: GET /api/datasets/<name> returns real cells
+  M->>T: routeOutput registers /api/datasets/{name}
+  U->>R: GET /api/datasets/{name} returns real cells
 ```
 
 * **Tools** (`webapp/src/lib/ai/tools.ts`): `discoverSkills`, `loadSkill`, `planAnalysis`, `queryDatabase`, `assessPaper`, `convergenceCheck`, `analyzeGeneExpression`, `preprocessDataset`, `routeOutput`.
