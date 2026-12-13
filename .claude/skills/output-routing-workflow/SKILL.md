@@ -2,7 +2,7 @@
 name: output-routing-workflow
 description: Routes pipeline output to one of 3 delivery modes — download file, persist as API endpoint, or continue in-agent processing. Use as the final pipeline step after preprocessing and validation, or when a user says "save results", "download dataset", "create endpoint", or "analyze further".
 metadata:
-    skill-author: K-Dense Inc.
+    skill-author: Kamil Seghrouchni
 ---
 
 # Output Routing Workflow

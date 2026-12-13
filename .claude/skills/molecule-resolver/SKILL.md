@@ -1,6 +1,8 @@
 ---
 name: molecule-resolver
 description: Resolve chemical compound names or SMILES to PubChem CIDs in standardized_obs.csv files. Handles name cleanup, fallback resolution, control label filtering, and is_control derivation for chemical perturbation datasets.
+metadata:
+    skill-author: Ryan Conrad
 ---
 
 # Molecule Resolver

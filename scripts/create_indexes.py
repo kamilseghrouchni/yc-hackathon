@@ -5,10 +5,11 @@ Usage:
 """
 
 import argparse
+import os
 
 import lancedb
 
-_DEFAULT_URI = "s3://ychackathon-cell-data/yclance/"
+_DEFAULT_URI = os.getenv("LANCEDB_URI", "s3://ychackathon-cell-data/yclance/")
 
 TABLE_INDEXES: dict[str, list[tuple[str, str, dict]]] = {
     "publications": [

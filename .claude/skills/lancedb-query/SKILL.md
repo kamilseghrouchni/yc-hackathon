@@ -1,6 +1,8 @@
 ---
 name: lancedb-query
 description: Query the project's LanceDB database containing curated perturbation biology publications, datasets, gene expression records, and molecule/gene registries. Use SQL WHERE clauses, full-text search, and convenience functions to retrieve cells, reconstruct AnnData objects, and load publication context for downstream analysis.
+metadata:
+    skill-author: Kamil Seghrouchni and Ryan Conrad
 ---
 
 # LanceDB Query

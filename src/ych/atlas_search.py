@@ -1,5 +1,6 @@
 import dataclasses
 import json
+import os
 from pathlib import Path
 
 import anndata as ad
@@ -502,7 +503,7 @@ def create_anndatas_from_query(
 # Convenience API: raw SQL / FTS queries for agents
 # ---------------------------------------------------------------------------
 
-DB_URI = "s3://ychackathon-cell-data/yclance/"
+DB_URI = os.getenv("LANCEDB_URI", "s3://ychackathon-cell-data/yclance/")
 
 
 def query_cells(

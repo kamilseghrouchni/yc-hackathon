@@ -2,7 +2,7 @@
 name: paper-search-workflow
 description: Searches for perturbation biology papers and datasets in the curated LanceDB database. Use when a user asks to "find papers", "search for datasets", "look up perturb-seq studies", or needs to retrieve publications about CRISPR screens, drug perturbations, or single-cell perturbation experiments.
 metadata:
-    skill-author: K-Dense Inc.
+    skill-author: Kamil Seghrouchni
 ---
 
 # Paper Search Workflow

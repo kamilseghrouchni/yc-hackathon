@@ -205,3 +205,12 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Local machine and Claude Code files
+.DS_Store
+.claude/settings.local.json
+.claude/worktrees/
+
+# Throwaway scripts written by the pipeline protocol, and pipeline outputs
+scripts/tmp_*.py
+data/processed/
